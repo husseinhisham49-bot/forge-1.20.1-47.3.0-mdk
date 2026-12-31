@@ -18,7 +18,6 @@ public class TutorialMod {
         MinecraftForge.EVENT_BUS.register(this);
     }
 
-    // 1. منع لمس الشاشة أو الكليك يمين من بدء استخدام الشيلد
     @SubscribeEvent
     public void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
         Player player = event.getEntity();
@@ -27,7 +26,6 @@ public class TutorialMod {
         }
     }
 
-    // 2. الحاجز الحاسم: إلغاء أي محاولة لرفع الشيلد من أي مصدر إذا لم يكن اللاعب ضاغطاً Shift
     @SubscribeEvent
     public void onStartUsingItem(LivingEntityUseItemEvent.Start event) {
         if (event.getEntity() instanceof Player player) {
@@ -37,7 +35,6 @@ public class TutorialMod {
         }
     }
 
-    // 3. تفعيل الشيلد فور الضغط على Shift وإيقافه فور تركه
     @SubscribeEvent
     public void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
