@@ -1,75 +1,47 @@
 package net.ScarlJones.tutorialmod;
 
-import com.mojang.logging.LogUtils;
-import net.ScarlJones.tutorialmod.item.ModItems;
-import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.common.CreativeModeTabRegistry;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ShieldItem;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
-import net.minecraftforge.event.server.ServerStartingEvent;
-import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import org.slf4j.Logger;
 
-// The value here should match an entry in the META-INF/mods.toml file
 @Mod(TutorialMod.MOD_ID)
-public class TutorialMod
-{
-// teste!!!!!
+public class TutorialMod {
     public static final String MOD_ID = "tutorialmod";
 
-    private static final Logger LOGGER = LogUtils.getLogger();
-
-    public TutorialMod()
-    {
-        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
-
-        ModItems.register(modEventBus);
-
-        modEventBus.addListener(this::commonSetup);
-
-
+    public TutorialMod() {
         MinecraftForge.EVENT_BUS.register(this);
-
-
-        modEventBus.addListener(this::addCreative);
-
     }
 
-    private void commonSetup(final FMLCommonSetupEvent event)
-    {
-
-    }
-
-    // Add the example block item to the building blocks tab
-    private void addCreative(BuildCreativeModeTabContentsEvent event)
-    {
-
-        if(event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
-            event.accept(ModItems.SAPPHIRE);
+    @SubscribeEvent
+    public void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
+        Player player = event.getEntity();
+        if (event.getItemStack().getItem() instanceof ShieldItem && !player.isCrouching()) {
+            event.setCanceled(true);
         }
     }
 
-    // You can use SubscribeEvent and let the Event Bus discover methods to call
     @SubscribeEvent
-    public void onServerStarting(ServerStartingEvent event)
-    {
+    public void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        Player player = event.player;
 
-    }
+        boolean hasMainShield = player.getMainHandItem().getItem() instanceof ShieldItem;
+        boolean hasOffShield = player.getOffhandItem().getItem() instanceof ShieldItem;
 
-    // You can use EventBusSubscriber to automatically register all static methods in the class annotated with @SubscribeEvent
-    @Mod.EventBusSubscriber(modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-    public static class ClientModEvents
-    {
-        @SubscribeEvent
-        public static void onClientSetup(FMLClientSetupEvent event)
-        {
-         
+        if (hasMainShield || hasOffShield) {
+            if (player.isCrouching()) {
+                if (!player.isUsingItem()) {
+                    InteractionHand hand = hasMainShield ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+                    player.startUsingItem(hand);
+                }
+            } else if (player.isUsingItem() && player.getUseItem().getItem() instanceof ShieldItem) {
+                player.stopUsingItem();
+            }
         }
     }
 }
